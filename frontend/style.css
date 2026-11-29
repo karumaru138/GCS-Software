@@ -1,15 +1,42 @@
+/* ==========================================================================
+   1. DESIGN VARIABLES
+   ========================================================================== */
 :root {
   --bg: #0d1117;
+  --bg-deep: #090c10;
   --panel: #161b22;
+  --surface: #21262d;
   --border: #2a323d;
   --text: #e6edf3;
   --muted: #8b949e;
+
   --ok: #2ea043;
+  --ok-text: #56d364;
   --warn: #d29922;
+  --warn-text: #e3b341;
   --danger: #f85149;
+  --danger-text: #ff7b72;
+  --danger-tint: rgba(248, 81, 73, 0.12);
   --accent: #388bfd;
+  --accent-bg: #1f6feb;
+
+  --left-col-w: 350px;
+  --right-col-w: 340px;
+  --gap: 10px;
+  --radius: 6px;
+  --logo-size: 30px;
+  --nosignal-logo: 76px;
+  --nosignal-opacity: 0.22;
+  --slider-w: 215px;
+  --slider-h: 40px;
+
+  --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: Consolas, monospace;
 }
 
+/* ==========================================================================
+   2. RESET & SHARED LAYOUT PRIMITIVES
+   ========================================================================== */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -17,39 +44,127 @@
 }
 
 body {
+  height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
+  font-family: var(--font-ui);
   overflow: hidden;
 }
 
-/* Top Bar */
-.topbar {
+/* Shared vertical stacks */
+body,
+.panel,
+.metric,
+.diag-box,
+.checklist,
+.win-card,
+.safety-card,
+.console {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+}
+
+/* Shared horizontal centered rows */
+.topbar,
+.brand,
+.flight-center,
+.diag-row,
+.center-toolbar,
+.win-header,
+.win-actions,
+.map-overlay,
+.mode-row,
+.quick-actions,
+.takeoff-row {
+  display: flex;
   align-items: center;
+}
+
+/* Shared dark bordered surfaces */
+.flight-center,
+.metric,
+.diag-box,
+.win-card,
+.ack-banner,
+select,
+input[type="number"],
+.cam-url {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+h2 {
+  margin-top: 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--left-col-w) 1fr var(--right-col-w);
+  gap: var(--gap);
+  padding: var(--gap);
+  min-height: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  gap: var(--gap);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   3. SHARED STATUS STATES (.ok / .warn / .danger)
+   ========================================================================== */
+.pill.ok,
+.ack-banner.ok {
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
+.pill.warn {
+  border-color: var(--warn);
+  color: var(--warn-text);
+}
+
+.pill.danger,
+.ack-banner.err,
+.flight-center.active {
+  border-color: var(--danger);
+  color: var(--danger-text);
+  background: var(--danger-tint);
+}
+
+/* ==========================================================================
+   4. HEADER, FLIGHT TIMER & PILLS
+   ========================================================================== */
+.topbar {
+  justify-content: space-between;
   padding: 10px 16px;
+  gap: 12px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
-  gap: 12px;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
   gap: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .brand-logo {
-  width: 30px;
-  height: 30px;
+  width: var(--logo-size);
+  height: var(--logo-size);
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: var(--radius);
   flex-shrink: 0;
 }
 
@@ -59,7 +174,46 @@ body {
   border-radius: 50%;
   background: var(--danger);
 }
-.dot.online { background: var(--ok); }
+
+.dot.online {
+  background: var(--ok);
+}
+
+.flight-center {
+  gap: 10px;
+  padding: 4px 14px;
+  border-radius: 8px;
+}
+
+.flight-timer,
+.flight-log,
+.diag-row strong,
+.cam-url,
+.console {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.flight-timer {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.flight-center.active .flight-timer,
+.flight-log.rec {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.flight-log {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.flight-log.saved {
+  color: var(--ok-text);
+}
 
 .top-pills {
   display: flex;
@@ -67,94 +221,37 @@ body {
   gap: 8px;
 }
 
-.flight-center {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 14px;
-  border-radius: 8px;
-  background: #0d1117;
-  border: 1px solid var(--border);
-}
-
-.flight-center.active {
-  border-color: var(--danger);
-  background: rgba(248, 81, 73, 0.12);
-}
-
-.flight-timer {
-  font-family: Consolas, monospace;
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-.flight-center.active .flight-timer {
-  color: #ff7b72;
-}
-
-.flight-log {
-  font-family: Consolas, monospace;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pill, .badge {
+.pill,
+.badge {
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-size: 13px;
   font-weight: 600;
-  background: #21262d;
+  background: var(--surface);
   border: 1px solid var(--border);
 }
 
-.pill.ok { border-color: var(--ok); color: #56d364; }
-.pill.warn { border-color: var(--warn); color: #e3b341; }
-.pill.danger { border-color: var(--danger); color: #ff7b72; background: rgba(248, 81, 73, 0.14); }
-.pill.mode { border-color: var(--accent); color: #79c0ff; }
-.badge.muted { color: var(--muted); font-weight: 500; }
-
-/* Workspace */
-.workspace {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 350px 1fr 340px;
-  gap: 10px;
-  padding: 10px;
-  min-height: 0;
+.pill.mode {
+  border-color: var(--accent);
+  color: #79c0ff;
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-h2 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.badge.muted {
   color: var(--muted);
-  margin-top: 4px;
+  font-weight: 500;
 }
 
-/* HUD */
+/* ==========================================================================
+   5. LEFT COLUMN — HUD, TELEMETRY, DIAGNOSTICS & CHECKLIST
+   ========================================================================== */
 #hud-canvas {
   width: 100%;
   height: auto;
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: #090c10;
+  background: var(--bg-deep);
 }
 
-/* Telemetry Grid */
 .telem-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -166,76 +263,69 @@ h2 {
 }
 
 .metric {
-  background: #0d1117;
-  border: 1px solid var(--border);
-  border-radius: 6px;
   padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
   gap: 2px;
 }
 
-.metric span { font-size: 11px; color: var(--muted); }
-.metric strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-
-/* Vibration & SiK Radio Diagnostics */
-.diag-box {
-  background: #0d1117;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
-  border-radius: 6px;
-  padding: 7px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.metric span {
+  font-size: 11px;
+  color: var(--muted);
 }
 
-.diag-box.ok { border-left-color: var(--ok); }
-.diag-box.warn { border-left-color: var(--warn); }
-.diag-box.danger {
-  border-left-color: var(--danger);
-  background: rgba(248, 81, 73, 0.12);
-}
-
-.diag-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-}
-
-.diag-row span { color: var(--muted); }
-.diag-row strong {
-  font-family: Consolas, monospace;
-  font-size: 12px;
+.metric strong {
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
-.flight-log.rec { color: #ff7b72; font-weight: 700; }
-.flight-log.saved { color: #56d364; }
+.diag-box {
+  border-left-width: 4px;
+  padding: 7px 10px;
+  gap: 4px;
+}
 
-/* Checklist */
+.diag-box.ok,
+.checklist li.pass {
+  border-left-color: var(--ok);
+}
+
+.diag-box.warn {
+  border-left-color: var(--warn);
+}
+
+.diag-box.danger {
+  border-left-color: var(--danger);
+  background: var(--danger-tint);
+}
+
+.diag-row {
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.diag-row span {
+  color: var(--muted);
+}
+
 .checklist {
   list-style: none;
-  display: flex;
-  flex-direction: column;
   gap: 6px;
 }
 
 .checklist li {
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-size: 13px;
-  background: #0d1117;
+  background: var(--bg);
   border-left: 4px solid var(--danger);
 }
 
 .checklist li.pass {
-  border-left-color: var(--ok);
   color: #aff5b4;
 }
 
-/* Center Multi-Window Workspace */
+/* ==========================================================================
+   6. CENTER COLUMN — MULTI-WINDOW GRID, MAP & CAMERAS
+   ========================================================================== */
 .center-col {
   padding: 8px;
   gap: 8px;
@@ -243,8 +333,6 @@ h2 {
 }
 
 .center-toolbar {
-  display: flex;
-  align-items: center;
   gap: 6px;
   flex-shrink: 0;
 }
@@ -257,11 +345,6 @@ h2 {
   margin-right: 4px;
 }
 
-.layout-btn.active {
-  background: #1f6feb;
-  border-color: #388bfd;
-}
-
 .window-grid {
   flex: 1;
   display: grid;
@@ -269,28 +352,31 @@ h2 {
   min-height: 0;
 }
 
-/* Layout Presets */
 .window-grid.layout-1 {
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
 }
-.window-grid.layout-1 .win-card:not(.primary) { display: none; }
+
+.window-grid.layout-1 .win-card:not(.primary),
+.window-grid.layout-2 .win-card:nth-child(n+3),
+.window-grid.layout-1-2 .win-card:nth-child(n+4) {
+  display: none;
+}
 
 .window-grid.layout-2 {
   grid-template-columns: 1.35fr 1fr;
   grid-template-rows: 1fr;
 }
-.window-grid.layout-2 .win-card:nth-child(n+3) { display: none; }
 
 .window-grid.layout-1-2 {
   grid-template-columns: 1.5fr 1fr;
   grid-template-rows: 1fr 1fr;
 }
+
 .window-grid.layout-1-2 .win-card.primary {
   grid-row: 1 / span 2;
   grid-column: 1;
 }
-.window-grid.layout-1-2 .win-card:nth-child(n+4) { display: none; }
 
 .window-grid.layout-2x2 {
   grid-template-columns: 1fr 1fr;
@@ -298,11 +384,6 @@ h2 {
 }
 
 .win-card {
-  background: #0d1117;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
@@ -312,28 +393,17 @@ h2 {
 }
 
 .win-header {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
   padding: 5px 8px;
-  background: #161b22;
+  background: var(--panel);
   border-bottom: 1px solid var(--border);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text);
   flex-shrink: 0;
 }
 
 .win-actions {
-  display: flex;
-  align-items: center;
   gap: 6px;
-}
-
-.btn.tiny {
-  padding: 2px 7px;
-  font-size: 11px;
-  border-radius: 4px;
 }
 
 .win-body {
@@ -341,7 +411,7 @@ h2 {
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: #090c10;
+  background: var(--bg-deep);
 }
 
 #map {
@@ -349,22 +419,49 @@ h2 {
   height: 100%;
 }
 
-.map-overlay {
+.map-overlay,
+.cam-controls {
   position: absolute;
+  background: rgba(13, 17, 23, 0.85);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.map-overlay {
   bottom: 12px;
   left: 12px;
   z-index: 1000;
-  display: flex;
-  align-items: center;
   gap: 10px;
-  background: rgba(13, 17, 23, 0.85);
   padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
   font-size: 12px;
 }
 
-/* Camera Windows */
+.cam-nosignal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cam-nosignal img {
+  width: var(--nosignal-logo);
+  height: var(--nosignal-logo);
+  object-fit: contain;
+  opacity: var(--nosignal-opacity);
+}
+
+.cam-nosignal span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(230, 237, 243, 0.35);
+}
+
 .cam-body video,
 .cam-body img.cam-mjpeg,
 .cam-body canvas.cam-test {
@@ -380,24 +477,32 @@ h2 {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #21262d;
+  background: var(--surface);
   color: var(--muted);
 }
-.cam-status.ok { color: #56d364; background: rgba(46, 160, 67, 0.16); }
-.cam-status.warn { color: #e3b341; background: rgba(210, 153, 34, 0.16); }
-.cam-status.danger { color: #ff7b72; background: rgba(248, 81, 73, 0.16); }
+
+.cam-status.ok {
+  color: var(--ok-text);
+  background: rgba(46, 160, 67, 0.16);
+}
+
+.cam-status.warn {
+  color: var(--warn-text);
+  background: rgba(210, 153, 34, 0.16);
+}
+
+.cam-status.danger {
+  color: var(--danger-text);
+  background: var(--danger-tint);
+}
 
 .cam-controls {
-  position: absolute;
   bottom: 8px;
   left: 8px;
   right: 8px;
   display: flex;
   gap: 4px;
-  background: rgba(13, 17, 23, 0.85);
   padding: 4px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
   opacity: 0.2;
   transition: opacity 0.15s ease;
 }
@@ -410,59 +515,71 @@ h2 {
 .cam-url {
   flex: 1;
   min-width: 0;
-  background: #0d1117;
-  color: var(--text);
-  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 3px 6px;
   font-size: 11px;
-  font-family: Consolas, monospace;
-}
-
-/* Controls */
-.mode-row, .quick-actions, .takeoff-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-select, input[type="number"] {
-  flex: 1;
-  background: #0d1117;
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+}
+
+/* ==========================================================================
+   7. RIGHT COLUMN — CONTROLS, BUTTONS, SLIDER & CONSOLE
+   ========================================================================== */
+.mode-row,
+.quick-actions,
+.takeoff-row {
+  gap: 8px;
+}
+
+select,
+input[type="number"] {
+  flex: 1;
+  color: var(--text);
   padding: 8px;
   font-size: 14px;
 }
 
 .btn {
   border: 1px solid var(--border);
-  background: #21262d;
+  background: var(--surface);
   color: var(--text);
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-weight: 600;
   cursor: pointer;
 }
-.btn:hover { filter: brightness(1.15); }
-.btn.primary { background: #1f6feb; border-color: #388bfd; }
-.btn.small { padding: 4px 8px; font-size: 12px; }
 
-/* Reddish Quick Safety Actions card */
+.btn:hover {
+  filter: brightness(1.15);
+}
+
+.btn.primary,
+.layout-btn.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.btn.small {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.btn.tiny {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 4px;
+}
+
 .safety-card {
-  background: rgba(248, 81, 73, 0.10);
+  background: var(--danger-tint);
   border: 1px solid rgba(248, 81, 73, 0.55);
   border-radius: 8px;
   padding: 10px;
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
 .safety-card h2 {
   margin-top: 0;
-  color: #ff7b72;
+  color: var(--danger-text);
 }
 
 .btn.safety {
@@ -471,11 +588,11 @@ select, input[type="number"] {
   border-color: var(--danger);
   color: #ffdcd7;
 }
+
 .btn.safety:hover {
   background: rgba(248, 81, 73, 0.36);
 }
 
-/* Shorter Apple-style Slide-to-Arm Pill */
 .apple-slider-wrap {
   display: flex;
   justify-content: flex-start;
@@ -483,10 +600,10 @@ select, input[type="number"] {
 
 .apple-slider {
   position: relative;
-  width: 215px;
-  height: 40px;
+  width: var(--slider-w);
+  height: var(--slider-h);
   border-radius: 999px;
-  background: #090c10;
+  background: var(--bg-deep);
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -497,7 +614,7 @@ select, input[type="number"] {
 
 .apple-slider.armed {
   border-color: rgba(248, 81, 73, 0.6);
-  background: rgba(248, 81, 73, 0.12);
+  background: var(--danger-tint);
 }
 
 .apple-slider-text {
@@ -510,7 +627,6 @@ select, input[type="number"] {
   color: #c9d1d9;
   pointer-events: none;
   user-select: none;
-  letter-spacing: 0.02em;
 }
 
 .apple-slider input[type="range"] {
@@ -518,7 +634,6 @@ select, input[type="number"] {
   appearance: none;
   width: 100%;
   height: 100%;
-  margin: 0;
   padding: 0 4px;
   background: transparent;
   cursor: pointer;
@@ -527,17 +642,11 @@ select, input[type="number"] {
 
 .apple-slider input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  appearance: none;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   background: #f0f6fc;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-  transition: transform 0.1s ease;
-}
-
-.apple-slider input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.06);
 }
 
 .apple-slider input[type="range"]::-moz-range-thumb {
@@ -552,30 +661,29 @@ select, input[type="number"] {
 .ack-banner {
   font-size: 12px;
   padding: 8px 10px;
-  border-radius: 6px;
-  background: #0d1117;
-  border: 1px solid var(--border);
   color: var(--muted);
 }
-.ack-banner.ok { border-color: var(--ok); color: #56d364; }
-.ack-banner.err { border-color: var(--danger); color: #ff7b72; }
 
-/* STATUSTEXT Console */
 .console {
   flex: 1;
   min-height: 120px;
-  background: #090c10;
+  background: var(--bg-deep);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 8px;
-  font-family: Consolas, monospace;
   font-size: 12px;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
   gap: 4px;
 }
 
-.console .msg-err { color: #ff7b72; }
-.console .msg-warn { color: #e3b341; }
-.console .msg-info { color: #8b949e; }
+.console .msg-err {
+  color: var(--danger-text);
+}
+
+.console .msg-warn {
+  color: var(--warn-text);
+}
+
+.console .msg-info {
+  color: var(--muted);
+}

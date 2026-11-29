@@ -8,6 +8,7 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
   const videoEl = containerEl.querySelector("video");
   const imgEl = containerEl.querySelector("img.cam-mjpeg");
   const canvasEl = containerEl.querySelector("canvas.cam-test");
+  const noSignalEl = containerEl.querySelector(".cam-nosignal");
   const statusEl = containerEl.querySelector(".cam-status");
   const urlInput = containerEl.querySelector(".cam-url");
 
@@ -19,6 +20,12 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
   function setStatus(text, stateClass = "") {
     statusEl.textContent = text;
     statusEl.className = `cam-status ${stateClass}`;
+  }
+
+  function showNoSignal(visible) {
+    if (noSignalEl) {
+      noSignalEl.style.display = visible ? "flex" : "none";
+    }
   }
 
   function hideAll() {
@@ -39,6 +46,7 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
       testAnim = null;
     }
     hideAll();
+    showNoSignal(true);
     setStatus("OFFLINE");
   }
 
@@ -53,6 +61,7 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
     pc.ontrack = (ev) => {
       if (ev.track.kind === "video") {
         hideAll();
+        showNoSignal(false);
         videoEl.style.display = "block";
         videoEl.srcObject = ev.streams[0];
         setStatus("LIVE (WebRTC)", "ok");
@@ -62,6 +71,8 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        hideAll();
+        showNoSignal(true);
         setStatus("DISCONNECTED", "danger");
       }
     };
@@ -98,9 +109,16 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
       });
     } else {
       hideAll();
-      imgEl.style.display = "block";
-      imgEl.onload = () => setStatus("LIVE (MJPEG)", "ok");
-      imgEl.onerror = () => setStatus("STREAM ERROR", "danger");
+      imgEl.onload = () => {
+        showNoSignal(false);
+        imgEl.style.display = "block";
+        setStatus("LIVE (MJPEG)", "ok");
+      };
+      imgEl.onerror = () => {
+        hideAll();
+        showNoSignal(true);
+        setStatus("STREAM ERROR", "danger");
+      };
       imgEl.src = url;
       setStatus("CONNECTING...", "warn");
     }
@@ -109,6 +127,7 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
   function startTestPattern() {
     stop();
     hideAll();
+    showNoSignal(false);
     canvasEl.style.display = "block";
     setStatus("TEST PATTERN", "ok");
 
