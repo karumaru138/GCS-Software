@@ -10,7 +10,7 @@ Requires **Python 3.10+** and **Git**.
 
 ### Windows (PowerShell)
 ```powershell
-git clone <YOUR_GITHUB_REPO_URL>
+git clone https://github.com/karumaru138/GCS-Software
 cd GCS-Software
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
