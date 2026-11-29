@@ -19,7 +19,39 @@
       <img src="/static/img/atlaslogo.png" alt="ATLAS Logo" class="brand-logo" />
       <span class="dot" id="ws-dot"></span>
       <span>ATLAS GCS</span>
-      <span class="badge muted" id="conn-label">CONNECTING...</span>
+
+      <div class="conn-menu-wrap" id="conn-menu-wrap">
+        <button class="badge conn-trigger" id="conn-trigger" type="button" title="Select telemetry port / endpoint">
+          <span id="conn-label">CONNECTING...</span>
+          <span class="caret">&#9662;</span>
+        </button>
+
+        <div class="conn-popover" id="conn-popover" hidden>
+          <h2>Telemetry Connection</h2>
+          <label class="conn-field">
+            <span>Port / Preset</span>
+            <select id="conn-preset"></select>
+          </label>
+          <label class="conn-field">
+            <span>Target Endpoint</span>
+            <input type="text" id="conn-custom" placeholder="udpin:0.0.0.0:14550 or COM5" />
+          </label>
+          <label class="conn-field">
+            <span>Serial Baud Rate</span>
+            <select id="conn-baud">
+              <option value="57600">57600 (SiK Radio)</option>
+              <option value="115200">115200 (USB / UART)</option>
+              <option value="500000">500000</option>
+              <option value="921600">921600 (ELRS)</option>
+            </select>
+          </label>
+          <div class="conn-actions">
+            <button class="btn small" id="btn-scan-ports" type="button">Scan Ports</button>
+            <button class="btn small primary" id="btn-apply-conn" type="button">Connect</button>
+          </div>
+          <div class="conn-msg" id="conn-msg"></div>
+        </div>
+      </div>
     </div>
 
     <div class="flight-center" id="flight-center">

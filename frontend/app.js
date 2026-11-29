@@ -8,6 +8,13 @@
   // --- DOM references ---
   const wsDot = document.getElementById("ws-dot");
   const connLabel = document.getElementById("conn-label");
+  const connMenuWrap = document.getElementById("conn-menu-wrap");
+  const connTrigger = document.getElementById("conn-trigger");
+  const connPopover = document.getElementById("conn-popover");
+  const connPreset = document.getElementById("conn-preset");
+  const connCustom = document.getElementById("conn-custom");
+  const connBaud = document.getElementById("conn-baud");
+  const connMsg = document.getElementById("conn-msg");
   const flightCenter = document.getElementById("flight-center");
   const flightTimer = document.getElementById("flight-timer");
   const flightLog = document.getElementById("flight-log");
@@ -111,6 +118,117 @@
 
   const savedLayout = localStorage.getItem("atlas_center_layout") || "2";
   setLayout(savedLayout);
+
+  // --- Telemetry Port / Connection Selector ---
+  async function loadPorts() {
+    connMsg.className = "conn-msg";
+    connMsg.textContent = "Scanning ports...";
+    try {
+      const res = await fetch("/api/ports");
+      const data = await res.json();
+      connPreset.innerHTML = "";
+
+      const netGroup = document.createElement("optgroup");
+      netGroup.label = "Network (UDP / TCP)";
+      for (const p of data.presets || []) {
+        const opt = document.createElement("option");
+        opt.value = p.value;
+        opt.textContent = p.label;
+        netGroup.appendChild(opt);
+      }
+      connPreset.appendChild(netGroup);
+
+      const serGroup = document.createElement("optgroup");
+      serGroup.label = "Serial / USB Ports";
+      if ((data.serial_ports || []).length === 0) {
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.disabled = true;
+        emptyOpt.textContent = "No COM / USB ports detected";
+        serGroup.appendChild(emptyOpt);
+      } else {
+        for (const sp of data.serial_ports) {
+          const opt = document.createElement("option");
+          opt.value = sp.device;
+          opt.textContent = `${sp.device} — ${sp.description}`;
+          serGroup.appendChild(opt);
+        }
+      }
+      connPreset.appendChild(serGroup);
+
+      const customOpt = document.createElement("option");
+      customOpt.value = "__custom__";
+      customOpt.textContent = "Custom Endpoint...";
+      connPreset.appendChild(customOpt);
+
+      const cur = data.current?.connection || "";
+      connCustom.value = cur;
+      if (data.current?.baud) {
+        connBaud.value = String(data.current.baud);
+      }
+
+      const matching = Array.from(connPreset.options).find((o) => o.value === cur);
+      connPreset.value = matching ? cur : "__custom__";
+      connMsg.textContent = `${(data.serial_ports || []).length} serial port(s) found.`;
+    } catch (err) {
+      connMsg.className = "conn-msg err";
+      connMsg.textContent = `Scan failed: ${err.message}`;
+    }
+  }
+
+  connTrigger.addEventListener("click", () => {
+    const willOpen = connPopover.hidden;
+    connPopover.hidden = !willOpen;
+    if (willOpen) loadPorts();
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!connPopover.hidden && !connMenuWrap.contains(ev.target)) {
+      connPopover.hidden = true;
+    }
+  });
+
+  connPreset.addEventListener("change", () => {
+    if (connPreset.value && connPreset.value !== "__custom__") {
+      connCustom.value = connPreset.value;
+    } else {
+      connCustom.focus();
+    }
+  });
+
+  document.getElementById("btn-scan-ports").addEventListener("click", loadPorts);
+
+  document.getElementById("btn-apply-conn").addEventListener("click", async () => {
+    const connection = connCustom.value.trim();
+    const baud = Number(connBaud.value) || 57600;
+    if (!connection) return;
+
+    connMsg.className = "conn-msg";
+    connMsg.textContent = `Connecting to ${connection}...`;
+    try {
+      const res = await fetch("/api/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ connection, baud }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        connMsg.className = "conn-msg err";
+        connMsg.textContent = data.detail || "Connection failed";
+        return;
+      }
+      userCenteredOnce = false;
+      trailLine.setLatLngs([]);
+      connMsg.className = "conn-msg ok";
+      connMsg.textContent = `Active: ${data.connection}`;
+      setTimeout(() => {
+        connPopover.hidden = true;
+      }, 600);
+    } catch (err) {
+      connMsg.className = "conn-msg err";
+      connMsg.textContent = `Error: ${err.message}`;
+    }
+  });
 
   // --- Command Sender ---
   async function sendCommand(payload) {

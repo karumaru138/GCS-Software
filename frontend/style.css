@@ -88,6 +88,7 @@ body,
 .ack-banner,
 select,
 input[type="number"],
+input[type="text"],
 .cam-url {
   background: var(--bg);
   border: 1px solid var(--border);
@@ -239,6 +240,84 @@ h2 {
 .badge.muted {
   color: var(--muted);
   font-weight: 500;
+}
+
+/* Telemetry Connection Selector Popover */
+.conn-menu-wrap {
+  position: relative;
+}
+
+.conn-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.conn-trigger:hover {
+  border-color: var(--accent);
+}
+
+.conn-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 2000;
+  width: 290px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.conn-popover[hidden] {
+  display: none;
+}
+
+.conn-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.conn-field input[type="text"] {
+  color: var(--text);
+  padding: 7px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.conn-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.conn-actions .btn {
+  flex: 1;
+}
+
+.conn-msg {
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 14px;
+}
+
+.conn-msg.ok {
+  color: var(--ok-text);
+}
+
+.conn-msg.err {
+  color: var(--danger-text);
 }
 
 /* ==========================================================================

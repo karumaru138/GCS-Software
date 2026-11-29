@@ -21,12 +21,18 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from gcs.mavlink_client import CommandOutcome, MavlinkClient
+from gcs.mavlink_client import CommandOutcome, MavlinkClient, list_serial_ports
 
 logger = logging.getLogger(__name__)
 
 BROADCAST_HZ = 20.0
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+
+NETWORK_PRESETS = [
+    {"value": "udpin:0.0.0.0:14550", "label": "UDP :14550 (SITL / Router Primary)"},
+    {"value": "udpin:0.0.0.0:14551", "label": "UDP :14551 (Router Secondary)"},
+    {"value": "tcp:127.0.0.1:5760", "label": "TCP 127.0.0.1:5760 (Direct SITL)"},
+]
 
 
 class CommandRequest(BaseModel):
@@ -34,6 +40,11 @@ class CommandRequest(BaseModel):
     action: Literal["arm", "disarm", "force_disarm", "set_mode", "takeoff", "land", "rtl"]
     mode: str | None = None
     altitude_m: float = Field(default=5.0, ge=0.5, le=120.0)
+
+
+class ConnectRequest(BaseModel):
+    connection: str = Field(min_length=2, max_length=120)
+    baud: int = Field(default=57600, ge=1200, le=3000000)
 
 
 class ConnectionHub:
@@ -110,6 +121,28 @@ def create_app(mav_client: MavlinkClient | None = None) -> FastAPI:
     @app.get("/api/snapshot")
     async def snapshot():
         return client.get_snapshot()
+
+    @app.get("/api/ports")
+    async def get_ports():
+        ports = await asyncio.to_thread(list_serial_ports)
+        return {
+            "current": {"connection": client.connection_str, "baud": client.baud},
+            "presets": NETWORK_PRESETS,
+            "serial_ports": ports,
+        }
+
+    @app.post("/api/connect")
+    async def connect_link(req: ConnectRequest):
+        target = req.connection.strip()
+        try:
+            await asyncio.to_thread(client.reconnect, target, req.baud)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Failed to open {target}: {exc}") from exc
+        return {
+            "ok": True,
+            "connection": client.connection_str,
+            "baud": client.baud,
+        }
 
     @app.post("/api/command")
     async def send_command(req: CommandRequest):

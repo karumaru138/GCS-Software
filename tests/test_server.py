@@ -44,3 +44,23 @@ def test_websocket_initial_snapshot() -> None:
             data = ws.receive_json()
             assert "vehicles" in data
             assert "connection" in data
+
+
+def test_ports_and_live_reconnect() -> None:
+    stub = StubMavlinkClient()
+    app = create_app(mav_client=stub)
+    with TestClient(app) as client:
+        r_ports = client.get("/api/ports")
+        assert r_ports.status_code == 200
+        body = r_ports.json()
+        assert "presets" in body
+        assert "serial_ports" in body
+
+        r_conn = client.post(
+            "/api/connect",
+            json={"connection": "COM7", "baud": 115200},
+        )
+        assert r_conn.status_code == 200
+        assert r_conn.json()["connection"] == "COM7"
+        assert stub.connection_str == "COM7"
+        assert stub.baud == 115200

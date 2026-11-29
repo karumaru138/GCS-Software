@@ -17,6 +17,7 @@ import time
 from typing import Any
 
 from pymavlink import mavutil
+from serial.tools import list_ports
 
 from gcs.models import RadioState, StatusMessage, VehicleState
 from gcs.recorder import TlogRecorder
@@ -42,6 +43,19 @@ def _sik_to_dbm(raw_val: int) -> float | None:
     if raw_val <= 0 or raw_val >= 254:
         return None
     return round((raw_val / 1.9) - 127.0, 1)
+
+
+def list_serial_ports() -> list[dict[str, str]]:
+    """Return available hardware COM / ttyUSB ports on this machine."""
+    ports: list[dict[str, str]] = []
+    for p in list_ports.comports():
+        ports.append(
+            {
+                "device": p.device,
+                "description": p.description or p.device,
+            }
+        )
+    return ports
 
 
 class MavlinkClient:
@@ -102,6 +116,18 @@ class MavlinkClient:
                 pass
             self._conn = None
 
+    def reconnect(self, connection_str: str, baud: int = 57600) -> None:
+        """Close the current link, clear stale vehicle state, and open a new target."""
+        self.stop()
+        with self._lock:
+            self._vehicles.clear()
+            self._radio = RadioState()
+            self._last_seq.clear()
+            self._configured_sysids.clear()
+        self.connection_str = connection_str
+        self.baud = baud
+        self.start()
+
     def get_snapshot(self) -> dict[str, Any]:
         """Return a thread-safe JSON-serializable snapshot of all vehicles and radio/recorder."""
         with self._lock:
@@ -111,6 +137,7 @@ class MavlinkClient:
             radio_dict = asdict(self._radio)
         return {
             "connection": self.connection_str,
+            "baud": self.baud,
             "radio": radio_dict,
             "recorder": {
                 "recording": self._recorder.is_recording,
