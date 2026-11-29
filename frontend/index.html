@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS — Mission Control</title>
+  <link rel="icon" type="image/png" href="/static/img/atlaslogo.png" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Top Status Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/img/atlaslogo.png" alt="ATLAS Logo" class="brand-logo" />
+      <span class="dot" id="ws-dot"></span>
+      <span>ATLAS GCS</span>
+      <span class="badge muted" id="conn-label">CONNECTING...</span>
+    </div>
+
+    <div class="flight-center" id="flight-center">
+      <span class="flight-timer" id="flight-timer">00:00</span>
+      <span class="flight-log" id="flight-log">LOG: STANDBY</span>
+    </div>
+
+    <div class="top-pills">
+      <span class="pill" id="pill-link">LINK: --</span>
+      <span class="pill" id="pill-armed">DISARMED</span>
+      <span class="pill mode" id="pill-mode">UNKNOWN</span>
+      <span class="pill" id="pill-bat">--.- V | --%</span>
+      <span class="pill" id="pill-gps">GPS: -- (0 sats)</span>
+      <span class="pill" id="pill-ekf">EKF: --</span>
+      <span class="pill" id="pill-vibe">VIBE: --</span>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="workspace">
+    <!-- Left Column: HUD + Telemetry + Pre-Flight Checklist -->
+    <section class="panel left-col">
+      <h2>Attitude HUD</h2>
+      <canvas id="hud-canvas" width="320" height="220"></canvas>
+
+      <h2>Telemetry</h2>
+      <div class="telem-grid" id="telem-grid">
+        <div class="metric"><span>Rel Alt</span><strong id="m-alt">-- m</strong></div>
+        <div class="metric"><span>Home Dist</span><strong id="m-home">-- m</strong></div>
+        <div class="metric"><span>Groundspeed</span><strong id="m-spd">-- m/s</strong></div>
+        <div class="metric"><span>Climb</span><strong id="m-climb">-- m/s</strong></div>
+        <div class="metric"><span>Throttle</span><strong id="m-thr">-- %</strong></div>
+        <div class="metric"><span>Heading</span><strong id="m-hdg">-- °</strong></div>
+        <div class="metric"><span>Current</span><strong id="m-curr">-- A</strong></div>
+        <div class="metric"><span>Packet Loss</span><strong id="m-loss">-- %</strong></div>
+      </div>
+
+      <h2>Vibration &amp; Radio Link</h2>
+      <div class="diag-box" id="vibe-box">
+        <div class="diag-row">
+          <span>IMU Vibe (X / Y / Z)</span>
+          <strong id="m-vibe-xyz">-- / -- / -- m/s²</strong>
+        </div>
+        <div class="diag-row">
+          <span>Accel Clipping</span>
+          <strong id="m-vibe-clip">0</strong>
+        </div>
+      </div>
+      <div class="diag-box" id="radio-box">
+        <div class="diag-row">
+          <span>SiK RSSI (Gnd / Air)</span>
+          <strong id="m-sik-rssi">UDP (No SiK)</strong>
+        </div>
+        <div class="diag-row">
+          <span>SNR / TX Buffer</span>
+          <strong id="m-sik-snr">-- dB · --%</strong>
+        </div>
+      </div>
+
+      <h2>Pre-Flight Checklist</h2>
+      <ul class="checklist" id="checklist">
+        <li data-key="link_alive">Telemetry Link Alive</li>
+        <li data-key="gps_3d_fix">GPS 3D Fix (&ge; 3)</li>
+        <li data-key="gps_sats_ok">GPS Satellites (&ge; 8)</li>
+        <li data-key="ekf_ok">EKF Healthy</li>
+        <li data-key="vibe_ok">IMU Vibration Safe (&lt; 30 m/s²)</li>
+        <li data-key="battery_ok">Battery OK</li>
+      </ul>
+    </section>
+
+    <!-- Center Column: Multi-Window Workspace (Map + RPi Cameras) -->
+    <section class="panel center-col">
+      <div class="center-toolbar">
+        <span class="toolbar-label">LAYOUT</span>
+        <button class="btn small layout-btn" data-layout="1">Map Only</button>
+        <button class="btn small layout-btn active" data-layout="2">Split (Map + Cam 1)</button>
+        <button class="btn small layout-btn" data-layout="1-2">Focus + 2</button>
+        <button class="btn small layout-btn" data-layout="2x2">2x2 Quad</button>
+      </div>
+
+      <div class="window-grid layout-2" id="window-grid">
+        <!-- Window 1: Map -->
+        <div class="win-card primary" data-win="map">
+          <div class="win-header">
+            <span>Map</span>
+            <button class="btn tiny btn-make-primary" title="Make Primary">Focus</button>
+          </div>
+          <div class="win-body map-body">
+            <div id="map"></div>
+            <div class="map-overlay">
+              <button class="btn small" id="btn-center">Center on Drone</button>
+              <span id="coord-readout">Lat: --, Lon: --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Window 2: RPi Cam 1 -->
+        <div class="win-card cam-card" data-win="cam1" data-cam-id="cam1" data-default-url="http://127.0.0.1:8889/cam1/whep">
+          <div class="win-header">
+            <span>RPi Cam 1</span>
+            <div class="win-actions">
+              <span class="cam-status">OFFLINE</span>
+              <button class="btn tiny btn-make-primary" title="Make Primary">Focus</button>
+            </div>
+          </div>
+          <div class="win-body cam-body">
+            <video autoplay playsinline muted></video>
+            <img class="cam-mjpeg" alt="Cam 1 Stream" />
+            <canvas class="cam-test" width="480" height="270"></canvas>
+            <div class="cam-controls">
+              <input type="text" class="cam-url" placeholder="http://127.0.0.1:8889/cam1/whep" />
+              <button class="btn tiny primary btn-cam-connect">Connect</button>
+              <button class="btn tiny btn-cam-test">Test</button>
+              <button class="btn tiny btn-cam-stop">Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Window 3: RPi Cam 2 -->
+        <div class="win-card cam-card" data-win="cam2" data-cam-id="cam2" data-default-url="http://127.0.0.1:8889/cam2/whep">
+          <div class="win-header">
+            <span>RPi Cam 2</span>
+            <div class="win-actions">
+              <span class="cam-status">OFFLINE</span>
+              <button class="btn tiny btn-make-primary" title="Make Primary">Focus</button>
+            </div>
+          </div>
+          <div class="win-body cam-body">
+            <video autoplay playsinline muted></video>
+            <img class="cam-mjpeg" alt="Cam 2 Stream" />
+            <canvas class="cam-test" width="480" height="270"></canvas>
+            <div class="cam-controls">
+              <input type="text" class="cam-url" placeholder="http://127.0.0.1:8889/cam2/whep" />
+              <button class="btn tiny primary btn-cam-connect">Connect</button>
+              <button class="btn tiny btn-cam-test">Test</button>
+              <button class="btn tiny btn-cam-stop">Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Window 4: RPi Cam 3 -->
+        <div class="win-card cam-card" data-win="cam3" data-cam-id="cam3" data-default-url="http://127.0.0.1:8889/cam3/whep">
+          <div class="win-header">
+            <span>RPi Cam 3 — Aux</span>
+            <div class="win-actions">
+              <span class="cam-status">OFFLINE</span>
+              <button class="btn tiny btn-make-primary" title="Make Primary">Focus</button>
+            </div>
+          </div>
+          <div class="win-body cam-body">
+            <video autoplay playsinline muted></video>
+            <img class="cam-mjpeg" alt="Cam 3 Stream" />
+            <canvas class="cam-test" width="480" height="270"></canvas>
+            <div class="cam-controls">
+              <input type="text" class="cam-url" placeholder="http://127.0.0.1:8889/cam3/whep" />
+              <button class="btn tiny primary btn-cam-connect">Connect</button>
+              <button class="btn tiny btn-cam-test">Test</button>
+              <button class="btn tiny btn-cam-stop">Stop</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Flight Controls + STATUSTEXT Console -->
+    <section class="panel right-col">
+      <h2>Flight Mode</h2>
+      <div class="mode-row">
+        <select id="mode-select">
+          <option value="STABILIZE">STABILIZE</option>
+          <option value="ALT_HOLD">ALT_HOLD</option>
+          <option value="LOITER">LOITER</option>
+          <option value="GUIDED">GUIDED</option>
+          <option value="AUTO">AUTO</option>
+          <option value="RTL">RTL</option>
+          <option value="LAND">LAND</option>
+        </select>
+        <button class="btn primary" id="btn-set-mode">Set Mode</button>
+      </div>
+
+      <div class="safety-card">
+        <h2>Quick Safety Actions</h2>
+        <div class="quick-actions">
+          <button class="btn safety" id="btn-rtl">RTL</button>
+          <button class="btn safety" id="btn-land">LAND</button>
+        </div>
+      </div>
+
+      <h2>Arming (Slide to Confirm)</h2>
+      <div class="apple-slider-wrap">
+        <div class="apple-slider" id="apple-arm-track">
+          <span class="apple-slider-text" id="arm-label">Slide to ARM</span>
+          <input type="range" id="slider-arm" min="0" max="100" value="0" />
+        </div>
+      </div>
+
+      <h2>Takeoff</h2>
+      <div class="takeoff-row">
+        <label for="takeoff-alt">Alt (m)</label>
+        <input type="number" id="takeoff-alt" value="5" min="1" max="50" step="1" />
+        <button class="btn primary" id="btn-takeoff">Takeoff</button>
+      </div>
+
+      <div class="ack-banner" id="ack-banner">Ready for commands.</div>
+
+      <h2>Vehicle Messages (STATUSTEXT)</h2>
+      <div class="console" id="status-console"></div>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="/static/hud.js"></script>
+  <script src="/static/video.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

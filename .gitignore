@@ -1,0 +1,22 @@
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Flight logs & telemetry captures
+logs/
+*.tlog
+*.tlog.raw
+*.bin
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.env
