@@ -20,7 +20,7 @@ python run_gcs.py
 
 ### Linux / macOS / WSL2
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
+git clone https://github.com/karumaru138/GCS-Software
 cd GCS-Software
 python3 -m venv .venv
 source .venv/bin/activate
