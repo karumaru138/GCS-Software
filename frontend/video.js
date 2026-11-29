@@ -2,7 +2,6 @@
  * Lightweight camera feed manager supporting:
  *   - MediaMTX WebRTC (WHEP) URLs (e.g. http://127.0.0.1:8889/cam1/whep)
  *   - MJPEG / HTTP image streams (e.g. http://192.168.1.50:8080/stream.mjpg)
- *   - Built-in synthetic test pattern for offline UI layout testing
  */
 window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultUrl) {
   const storageKey = `atlas_cam_url_${camId}`;

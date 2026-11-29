@@ -9,8 +9,9 @@ description = "Atlas UPC Space Program Ground Control Station for ArduCopter"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "websockets>=12.0",
     "pymavlink>=2.4.41",
     "pyserial>=3.5",
 ]

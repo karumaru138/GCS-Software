@@ -6,14 +6,18 @@ Web-based Ground Control Station for **ArduCopter 4.5+** built on **Python (`Fas
 
 ## 1. Run on Any PC (Windows / Linux / macOS)
 
-Requires **Python 3.10+** and **Git**.
+Requires **64-bit Python 3.11 or 3.12** (recommended on Windows so all binary wheels install without C++/Rust compilers) and **Git**.
 
 ### Windows (PowerShell)
 ```powershell
+# If the PC doesn't have Python 3.12 yet:
+winget install -e --id Python.Python.3.12
+
 git clone <YOUR_GITHUB_REPO_URL>
 cd GCS-Software
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 python run_gcs.py
 ```
@@ -24,6 +28,7 @@ git clone <YOUR_GITHUB_REPO_URL>
 cd GCS-Software
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 python run_gcs.py
 ```
