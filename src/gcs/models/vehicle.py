@@ -1,16 +1,15 @@
-"""Typed telemetry and command state models for the GCS backend.
+"""Typed telemetry state models for the GCS backend.
 
-All values stored in VehicleState are already converted to human-readable
-metric units (degrees, meters, m/s, Volts, Amps) so the frontend remains
-a thin, unit-consistent display layer.
+All values stored in VehicleState are converted to human-readable metric units
+(degrees, meters, m/s, Volts, Amps) so Views remain thin display layers.
 """
 
 from __future__ import annotations
 
-import math
-import time
 from collections import deque
 from dataclasses import asdict, dataclass, field
+import math
+import time
 from typing import Any
 
 
@@ -64,7 +63,7 @@ class BatteryState:
 
 @dataclass(slots=True)
 class GpsState:
-    fix_type: int = 0  # 0-1: no fix, 2: 2D, 3: 3D, 4: DGPS, 5: RTK float, 6: RTK fixed
+    fix_type: int = 0
     satellites: int = 0
     hdop: float = 99.9
 

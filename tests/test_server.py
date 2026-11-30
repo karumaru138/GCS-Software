@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from gcs.mavlink_client import CommandOutcome, MavlinkClient
 from gcs.server import create_app
+from gcs.services.mavlink_client import CommandOutcome, MavlinkClient
 
 
 class StubMavlinkClient(MavlinkClient):
@@ -64,3 +64,14 @@ def test_ports_and_live_reconnect() -> None:
         assert r_conn.json()["connection"] == "COM7"
         assert stub.connection_str == "COM7"
         assert stub.baud == 115200
+
+
+def test_static_mvc_assets_served() -> None:
+    app = create_app(mav_client=StubMavlinkClient())
+    with TestClient(app) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/static/css/main.css").status_code == 200
+        assert client.get("/static/js/main.js").status_code == 200
+        assert client.get("/static/js/models/store.js").status_code == 200
+        assert client.get("/static/js/views/flightView.js").status_code == 200
+        assert client.get("/static/js/controllers/flightController.js").status_code == 200

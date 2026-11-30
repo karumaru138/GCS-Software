@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from pymavlink import mavutil
 
-from gcs.mavlink_client import MavlinkClient
+from gcs.services.mavlink_client import MavlinkClient
 
 
 def _fake_msg(msg_type: str, sysid: int = 1, compid: int = 1, seq: int = 0, **fields):

@@ -19,8 +19,8 @@ from typing import Any
 from pymavlink import mavutil
 from serial.tools import list_ports
 
-from gcs.models import RadioState, StatusMessage, VehicleState
-from gcs.recorder import TlogRecorder
+from gcs.models.vehicle import RadioState, StatusMessage, VehicleState
+from gcs.services.recorder import TlogRecorder
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,9 @@ class MavlinkClient:
         self._configured_sysids: set[int] = set()
 
         # Pending COMMAND_ACK futures keyed by (sysid, command_id)
-        self._pending_acks: dict[tuple[int, int], tuple[asyncio.AbstractEventLoop, asyncio.Future[CommandOutcome]]] = {}
+        self._pending_acks: dict[
+            tuple[int, int], tuple[asyncio.AbstractEventLoop, asyncio.Future[CommandOutcome]]
+        ] = {}
         self._ack_lock = threading.Lock()
         self._tx_lock = threading.Lock()
 
@@ -183,7 +185,11 @@ class MavlinkClient:
                     0,
                     msg_id,
                     interval_us,
-                    0, 0, 0, 0, 0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
                 )
         logger.info("Configured telemetry streams for SYSID=%d COMPID=%d", sysid, compid)
 
@@ -222,17 +228,13 @@ class MavlinkClient:
         sysid = msg.get_srcSystem()
         compid = msg.get_srcComponent()
 
-        # Ignore other Ground Control Stations on the same bus
         if msg_type == "HEARTBEAT" and msg.type == mavutil.mavlink.MAV_TYPE_GCS:
             return
         if sysid == GCS_SYSID:
             return
 
-        # Record every valid vehicle/radio MAVLink frame while flight recording is active
         self._recorder.write_message(msg)
 
-        # SiK / telemetry radios inject RADIO_STATUS (often from SYSID=51, COMPID=68);
-        # store at link level so we never create a ghost vehicle for SYSID=51.
         if msg_type == "RADIO_STATUS":
             with self._lock:
                 self._radio.present = True
@@ -261,7 +263,6 @@ class MavlinkClient:
                 state = VehicleState(sysid=sysid, compid=compid)
                 self._vehicles[sysid] = state
 
-            # Track sequence-gap packet loss per (sysid, compid)
             sender = (sysid, compid)
             seq = msg.get_seq()
             if sender in self._last_seq:
@@ -320,7 +321,6 @@ class MavlinkClient:
                 state.position.vz_m_s = round(msg.vz / 100.0, 2)
                 if msg.hdg != 65535:
                     state.position.heading_deg = round(msg.hdg / 100.0, 1)
-                # Append to map trail only when we have a valid non-zero coordinate
                 if abs(lat) > 0.001 or abs(lon) > 0.001:
                     if not state.trail or state.trail[-1] != (lat, lon):
                         state.trail.append((lat, lon))
@@ -359,7 +359,6 @@ class MavlinkClient:
                 state.ekf.pos_horiz_variance = round(msg.pos_horiz_variance, 3)
                 state.ekf.pos_vert_variance = round(msg.pos_vert_variance, 3)
                 state.ekf.compass_variance = round(msg.compass_variance, 3)
-                # Flags bit 0 (attitude) + bit 1 (horiz vel) + bit 2 (vert vel) + bit 3 (horiz pos rel)
                 state.ekf.healthy = bool(msg.flags & 0x0F) and max(
                     msg.velocity_variance,
                     msg.pos_horiz_variance,
@@ -388,7 +387,6 @@ class MavlinkClient:
         res_enum = mavutil.mavlink.enums["MAV_RESULT"].get(result)
         res_name = res_enum.name if res_enum else f"RESULT_{result}"
 
-        # IN_PROGRESS (5) means the vehicle accepted and is still executing; keep waiting
         if result == mavutil.mavlink.MAV_RESULT_IN_PROGRESS:
             logger.info("Command %d on SYSID=%d in progress", command, sysid)
             return
@@ -432,9 +430,7 @@ class MavlinkClient:
             self._pending_acks[(sysid, command)] = (loop, future)
 
         with self._tx_lock:
-            self._conn.mav.command_long_send(
-                sysid, compid, command, 0, *params
-            )
+            self._conn.mav.command_long_send(sysid, compid, command, 0, *params)
 
         try:
             return await asyncio.wait_for(future, timeout=timeout_s)

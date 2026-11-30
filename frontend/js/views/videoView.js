@@ -1,9 +1,7 @@
 /**
- * Lightweight camera feed manager supporting:
- *   - MediaMTX WebRTC (WHEP) URLs (e.g. http://127.0.0.1:8889/cam1/whep)
- *   - MJPEG / HTTP image streams (e.g. http://192.168.1.50:8080/stream.mjpg)
+ * Multi-Window Workspace & Camera Stream View (MVC View).
  */
-window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultUrl) {
+function initCameraCard(containerEl, camId, defaultUrl) {
   const storageKey = `atlas_cam_url_${camId}`;
   const videoEl = containerEl.querySelector("video");
   const imgEl = containerEl.querySelector("img.cam-mjpeg");
@@ -101,7 +99,6 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
     }
     localStorage.setItem(storageKey, url);
 
-    // Treat /whep URLs as WebRTC, otherwise fall back to MJPEG <img>
     if (url.toLowerCase().includes("whep")) {
       connectWhep(url).catch((err) => {
         stop();
@@ -139,16 +136,14 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
       ctx.fillStyle = "#0b1017";
       ctx.fillRect(0, 0, w, h);
 
-      // Moving horizon/grid line
-      const y = ((frame * 1.5) % h);
-      ctx.strokeStyle = "rgba(56, 139, 253, 0.25)";
+      const y = (frame * 1.5) % h;
+      ctx.strokeStyle = "rgba(61, 157, 179, 0.25)";
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
 
-      // Center reticle
-      ctx.strokeStyle = "#56d364";
+      ctx.strokeStyle = "#4cc38a";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(w / 2, h / 2, 24, 0, Math.PI * 2);
@@ -158,10 +153,10 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
       ctx.lineTo(w / 2, h / 2 + 36);
       ctx.stroke();
 
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "bold 13px Consolas, monospace";
+      ctx.fillStyle = "#e3e6ea";
+      ctx.font = "bold 12px Consolas, monospace";
       ctx.fillText(`RPi ${camId.toUpperCase()} — SIMULATED FEED`, 14, 24);
-      ctx.fillStyle = "#8b949e";
+      ctx.fillStyle = "#7d8590";
       ctx.font = "11px Consolas, monospace";
       ctx.fillText(`FRAME ${frame}`, 14, 42);
 
@@ -174,6 +169,43 @@ window.createCameraFeed = function createCameraFeed(containerEl, camId, defaultU
   containerEl.querySelector(".btn-cam-connect").addEventListener("click", connect);
   containerEl.querySelector(".btn-cam-stop").addEventListener("click", stop);
   containerEl.querySelector(".btn-cam-test").addEventListener("click", startTestPattern);
+}
 
-  return { connect, stop, startTestPattern };
-};
+export class VideoWorkspaceView {
+  constructor({ onLayoutChanged }) {
+    this.windowGrid = document.getElementById("window-grid");
+    this.layoutBtns = document.querySelectorAll(".layout-btn");
+    this.onLayoutChanged = onLayoutChanged;
+
+    this.layoutBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.setLayout(btn.dataset.layout));
+    });
+
+    document.querySelectorAll(".btn-make-primary").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".win-card");
+        if (!card) return;
+        document.querySelectorAll(".win-card").forEach((c) => c.classList.remove("primary"));
+        card.classList.add("primary");
+        this.windowGrid.prepend(card);
+        this.onLayoutChanged?.();
+      });
+    });
+
+    document.querySelectorAll(".cam-card").forEach((card) => {
+      initCameraCard(card, card.dataset.camId, card.dataset.defaultUrl);
+    });
+
+    const savedLayout = localStorage.getItem("atlas_center_layout") || "2";
+    this.setLayout(savedLayout);
+  }
+
+  setLayout(layoutName) {
+    this.windowGrid.className = `window-grid layout-${layoutName}`;
+    this.layoutBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.layout === layoutName);
+    });
+    localStorage.setItem("atlas_center_layout", layoutName);
+    this.onLayoutChanged?.();
+  }
+}

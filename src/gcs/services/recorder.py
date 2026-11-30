@@ -16,7 +16,7 @@ from typing import Any, BinaryIO
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_LOGS_DIR = Path(__file__).resolve().parents[2] / "logs"
+DEFAULT_LOGS_DIR = Path(__file__).resolve().parents[3] / "logs"
 
 
 class TlogRecorder:
