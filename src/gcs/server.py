@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from gcs.controllers import commands, connection, telemetry
+from gcs.controllers import commands, connection, params, telemetry, tools
 from gcs.services import ConnectionHub, MavlinkClient
 
 BROADCAST_HZ = 20.0
@@ -63,6 +63,8 @@ def create_app(mav_client: MavlinkClient | None = None) -> FastAPI:
     app.include_router(telemetry.router)
     app.include_router(commands.router)
     app.include_router(connection.router)
+    app.include_router(params.router)
+    app.include_router(tools.router)
 
     return app
 

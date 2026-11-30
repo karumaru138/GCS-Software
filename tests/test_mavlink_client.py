@@ -283,3 +283,41 @@ def test_tlog_recording_roundtrip_pymavlink(tmp_path: Path) -> None:
 
     assert "HEARTBEAT" in seen_types
     assert "ATTITUDE" in seen_types
+
+
+def test_motor_outputs_and_esc_telemetry_decoding() -> None:
+    client = MavlinkClient()
+
+    client._handle_message(
+        _fake_msg(
+            "SERVO_OUTPUT_RAW",
+            seq=0,
+            servo1_raw=1500,
+            servo2_raw=1620,
+            servo3_raw=1480,
+            servo4_raw=1550,
+            servo5_raw=0,
+            servo6_raw=0,
+            servo7_raw=0,
+            servo8_raw=0,
+        )
+    )
+    client._handle_message(
+        _fake_msg(
+            "ESC_TELEMETRY_1_TO_4",
+            seq=1,
+            temperature=[42, 64, 48, 82],
+            voltage=[1620, 1615, 1618, 1610],
+            current=[650, 720, 610, 890],
+            rpm=[5400, 5800, 5300, 6100],
+        )
+    )
+
+    motors = client.get_snapshot()["vehicles"]["1"]["motors"]
+    assert len(motors) == 4
+    assert motors[0]["pwm_us"] == 1500
+    assert motors[0]["throttle_pct"] == 50.0
+    assert motors[0]["temp_c"] == 42
+    assert motors[0]["rpm"] == 5400
+    assert motors[0]["current_a"] == 6.5
+    assert motors[3]["temp_c"] == 82

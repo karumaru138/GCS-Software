@@ -1,12 +1,20 @@
 """Domain and API request/response models for ATLAS GCS."""
 
-from gcs.models.requests import CommandRequest, ConnectRequest
+from gcs.models.requests import (
+    CalibrateRequest,
+    CommandRequest,
+    ConnectRequest,
+    MotorTestRequest,
+    ParamSetRequest,
+)
 from gcs.models.vehicle import (
     AttitudeState,
     BatteryState,
     EkfState,
     GpsState,
     LinkStats,
+    MotorEscState,
+    ParamEntry,
     PositionState,
     RadioState,
     StatusMessage,
@@ -18,11 +26,16 @@ from gcs.models.vehicle import (
 __all__ = [
     "AttitudeState",
     "BatteryState",
+    "CalibrateRequest",
     "CommandRequest",
     "ConnectRequest",
     "EkfState",
     "GpsState",
     "LinkStats",
+    "MotorEscState",
+    "MotorTestRequest",
+    "ParamEntry",
+    "ParamSetRequest",
     "PositionState",
     "RadioState",
     "StatusMessage",

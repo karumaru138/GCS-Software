@@ -829,3 +829,398 @@ input[type="number"] {
 .console .msg-info {
   color: var(--muted);
 }
+
+/* ==========================================================================
+   8. NAVIGATION TABS, TUNING & PARAMS, AND BENCH CALIBRATION PAGES
+   ========================================================================== */
+.workspace[hidden],
+.tab-page[hidden] {
+  display: none;
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.nav-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.nav-tab:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.nav-tab.active {
+  color: #f0f6f8;
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.tab-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.subpage-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.subpage-actions,
+.subpage-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subpage-actions a.btn {
+  text-decoration: none;
+}
+
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.danger-check {
+  font-weight: 600;
+  color: #f7d4d4;
+}
+
+/* Tuning & Parameter Layout */
+.tuning-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  min-height: 0;
+}
+
+.tuning-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tune-group {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tune-group h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7ec8d9;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tune-row {
+  display: grid;
+  grid-template-columns: 1fr 88px 54px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.tune-row label {
+  display: flex;
+  flex-direction: column;
+}
+
+.tune-row .p-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.tune-row .p-desc {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.tune-row input[type="number"],
+.param-table input[type="number"] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+/* Full Parameter Table */
+.param-table-panel {
+  overflow: hidden;
+}
+
+.table-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.table-header-row h2 {
+  border-bottom: none;
+  margin: 0;
+  white-space: nowrap;
+}
+
+#param-search {
+  flex: 1;
+  padding: 6px 9px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.param-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.param-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.param-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: left;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.param-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Bench & Calibration Layout */
+.bench-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  min-height: 0;
+}
+
+.hint-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.bench-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.bench-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bench-card-info span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.motor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   9. LEFT PANEL SUB-TABS & GRAPHICAL MOTORS / ESC TELEMETRY
+   ========================================================================== */
+.sub-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.sub-tab {
+  background: var(--bg);
+  border: none;
+  color: var(--muted);
+  padding: 6px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.sub-tab:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.sub-tab.active {
+  background: var(--accent-bg);
+  color: #f0f6f8;
+}
+
+.left-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.left-pane[hidden] {
+  display: none;
+}
+
+#motors-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-deep);
+}
+
+.motors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.motor-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.motor-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.motor-title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.motor-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.esc-temp {
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.esc-temp.ok {
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
+.esc-temp.warn {
+  border-color: var(--warn);
+  color: var(--warn-text);
+}
+
+.esc-temp.danger {
+  border-color: var(--danger);
+  color: var(--danger-text);
+  background: var(--danger-tint);
+}
+
+.motor-bar-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.motor-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.motor-bar-fill.high {
+  background: var(--warn);
+}
+
+.motor-bar-fill.max {
+  background: var(--danger);
+}

@@ -52,6 +52,12 @@
           <div class="conn-msg" id="conn-msg"></div>
         </div>
       </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button class="nav-tab active" data-tab="flight" type="button">FLIGHT</button>
+        <button class="nav-tab" data-tab="tuning" type="button">TUNING &amp; PARAMS</button>
+        <button class="nav-tab" data-tab="bench" type="button">BENCH &amp; CAL</button>
+      </nav>
     </div>
 
     <div class="flight-center" id="flight-center">
@@ -70,12 +76,12 @@
     </div>
   </header>
 
-  <!-- Main 3-Column Workspace -->
-  <main class="workspace">
-    <!-- Left Column: HUD + Telemetry + Pre-Flight Checklist -->
+  <!-- TAB 1: Main 3-Column Flight Workspace -->
+  <main class="workspace" id="tab-flight">
+    <!-- Left Column: Pinned HUD + Telemetry on top, Sub-Tabbed Diagnostics / Motors below -->
     <section class="panel left-col">
       <h2>Attitude HUD</h2>
-      <canvas id="hud-canvas" width="320" height="220"></canvas>
+      <canvas id="hud-canvas" width="320" height="190"></canvas>
 
       <h2>Telemetry</h2>
       <div class="telem-grid" id="telem-grid">
@@ -89,37 +95,66 @@
         <div class="metric"><span>Packet Loss</span><strong id="m-loss">-- %</strong></div>
       </div>
 
-      <h2>Vibration &amp; Radio Link</h2>
-      <div class="diag-box" id="vibe-box">
-        <div class="diag-row">
-          <span>IMU Vibe (X / Y / Z)</span>
-          <strong id="m-vibe-xyz">-- / -- / -- m/s²</strong>
-        </div>
-        <div class="diag-row">
-          <span>Accel Clipping</span>
-          <strong id="m-vibe-clip">0</strong>
-        </div>
-      </div>
-      <div class="diag-box" id="radio-box">
-        <div class="diag-row">
-          <span>SiK RSSI (Gnd / Air)</span>
-          <strong id="m-sik-rssi">UDP (No SiK)</strong>
-        </div>
-        <div class="diag-row">
-          <span>SNR / TX Buffer</span>
-          <strong id="m-sik-snr">-- dB · --%</strong>
-        </div>
+      <div class="sub-tabs" role="tablist" aria-label="Lower Left Views">
+        <button class="sub-tab active" data-left-tab="telem" type="button">CHECKS &amp; RADIO</button>
+        <button class="sub-tab" data-left-tab="motors" type="button">MOTORS &amp; ESC</button>
       </div>
 
-      <h2>Pre-Flight Checklist</h2>
-      <ul class="checklist" id="checklist">
-        <li data-key="link_alive">Telemetry Link Alive</li>
-        <li data-key="gps_3d_fix">GPS 3D Fix (&ge; 3)</li>
-        <li data-key="gps_sats_ok">GPS Satellites (&ge; 8)</li>
-        <li data-key="ekf_ok">EKF Healthy</li>
-        <li data-key="vibe_ok">IMU Vibration Safe (&lt; 30 m/s²)</li>
-        <li data-key="battery_ok">Battery OK</li>
-      </ul>
+      <!-- Sub-Pane 1: Vibration, Radio Link & Pre-Flight Checklist -->
+      <div class="left-pane" id="left-pane-telem">
+        <h2>Vibration &amp; Radio Link</h2>
+        <div class="diag-box" id="vibe-box">
+          <div class="diag-row">
+            <span>IMU Vibe (X / Y / Z)</span>
+            <strong id="m-vibe-xyz">-- / -- / -- m/s²</strong>
+          </div>
+          <div class="diag-row">
+            <span>Accel Clipping</span>
+            <strong id="m-vibe-clip">0</strong>
+          </div>
+        </div>
+        <div class="diag-box" id="radio-box">
+          <div class="diag-row">
+            <span>SiK RSSI (Gnd / Air)</span>
+            <strong id="m-sik-rssi">UDP (No SiK)</strong>
+          </div>
+          <div class="diag-row">
+            <span>SNR / TX Buffer</span>
+            <strong id="m-sik-snr">-- dB · --%</strong>
+          </div>
+        </div>
+
+        <h2>Pre-Flight Checklist</h2>
+        <ul class="checklist" id="checklist">
+          <li data-key="link_alive">Telemetry Link Alive</li>
+          <li data-key="gps_3d_fix">GPS 3D Fix (&ge; 3)</li>
+          <li data-key="gps_sats_ok">GPS Satellites (&ge; 8)</li>
+          <li data-key="ekf_ok">EKF Healthy</li>
+          <li data-key="vibe_ok">IMU Vibration Safe (&lt; 30 m/s²)</li>
+          <li data-key="battery_ok">Battery OK</li>
+        </ul>
+      </div>
+
+      <!-- Sub-Pane 2: Graphical Motor Outputs & ESC Temperatures -->
+      <div class="left-pane" id="left-pane-motors" hidden>
+        <h2>Airframe Rotor Load &amp; Thermal Map</h2>
+        <canvas id="motors-canvas" width="320" height="200"></canvas>
+
+        <h2>Motor Outputs &amp; ESC Telemetry</h2>
+        <div class="motors-list" id="motors-list"></div>
+
+        <h2>Propulsion Balance &amp; Peak Thermal</h2>
+        <div class="diag-box" id="motors-summary-box">
+          <div class="diag-row">
+            <span>Motor Throttle Spread</span>
+            <strong id="m-motor-spread">-- %</strong>
+          </div>
+          <div class="diag-row">
+            <span>Peak ESC Temperature</span>
+            <strong id="m-esc-peak">-- °C</strong>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Center Column: Multi-Window Workspace (Map + RPi Cameras) -->
@@ -272,6 +307,136 @@
       <h2>Vehicle Messages (STATUSTEXT)</h2>
       <div class="console" id="status-console"></div>
     </section>
+  </main>
+
+  <!-- TAB 2: PID / Filter Tuning & Full Parameter Manager -->
+  <main class="tab-page" id="tab-tuning" hidden>
+    <div class="subpage-bar">
+      <div class="subpage-actions">
+        <button class="btn primary" id="btn-param-refresh" type="button">Download / Refresh Params</button>
+        <a class="btn" id="link-param-export" href="/api/params/export?sysid=1" download>Export .param</a>
+        <label class="inline-check">
+          <input type="checkbox" id="chk-lock-rp" checked />
+          <span>Lock Roll = Pitch Rate PIDs</span>
+        </label>
+      </div>
+      <div class="subpage-meta">
+        <span class="badge muted" id="param-progress">0 / 0 LOADED</span>
+        <span class="ack-banner" id="param-status">Click "Download / Refresh Params" when vehicle is connected.</span>
+      </div>
+    </div>
+
+    <div class="tuning-layout">
+      <!-- Curated Quick-Tune Cards -->
+      <section class="panel tuning-cards-panel">
+        <h2>GNC Quick-Tune Groups (ArduCopter)</h2>
+        <div class="tuning-cards" id="tuning-cards"></div>
+      </section>
+
+      <!-- Full Searchable Parameter Table -->
+      <section class="panel param-table-panel">
+        <div class="table-header-row">
+          <h2>All Onboard Parameters</h2>
+          <input
+            type="text"
+            id="param-search"
+            placeholder="Filter by name (e.g. ATC_, INS_HNTCH, SERIAL, BATT, FS_)..."
+          />
+        </div>
+        <div class="param-table-wrap">
+          <table class="param-table">
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Onboard Value</th>
+                <th>New Value</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="param-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- TAB 3: Field Calibrations & Bench Motor Spin Test -->
+  <main class="tab-page" id="tab-bench" hidden>
+    <div class="bench-layout">
+      <section class="panel">
+        <h2>Field Sensor Calibrations &amp; System</h2>
+        <p class="hint-text">
+          Keep the vehicle disarmed and stationary on a flat surface before running sensor calibrations.
+          Leave 6-axis factory accelerometer and RC stick endpoint calibration to Mission Planner.
+        </p>
+
+        <div class="bench-card">
+          <div class="bench-card-info">
+            <strong>Calibrate Level Horizon</strong>
+            <span>Trims attitude level offset while drone sits flat on launch pad (MAV_CMD 241 p5=2).</span>
+          </div>
+          <button class="btn primary" id="btn-cal-level" type="button">Calibrate Level</button>
+        </div>
+
+        <div class="bench-card">
+          <div class="bench-card-info">
+            <strong>Reset Gyro &amp; Barometer</strong>
+            <span>Re-zeroes gyroscopes and ground barometric pressure reference (MAV_CMD 241 p1=1, p3=1).</span>
+          </div>
+          <button class="btn primary" id="btn-cal-gyro-baro" type="button">Calibrate Gyro + Baro</button>
+        </div>
+
+        <div class="bench-card">
+          <div class="bench-card-info">
+            <strong>Reboot Flight Controller</strong>
+            <span>Required after enabling Harmonic Notch (`INS_HNTCH_ENABLE`) or changing `SERIAL` ports.</span>
+          </div>
+          <button class="btn safety" id="btn-reboot-fc" type="button">Reboot Autopilot</button>
+        </div>
+
+        <h2>Bench Command Status</h2>
+        <div class="ack-banner" id="bench-status">Ready.</div>
+
+        <h2>Live Vehicle STATUSTEXT</h2>
+        <div class="console" id="bench-console"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Motor Order &amp; Spin Direction Test</h2>
+        <div class="safety-card">
+          <h2>Propeller Hazard Interlock</h2>
+          <label class="inline-check danger-check">
+            <input type="checkbox" id="chk-motor-unlock" />
+            <span>I confirm PROPELLERS ARE REMOVED and everyone is clear of the frame</span>
+          </label>
+        </div>
+
+        <div class="mode-row">
+          <label class="conn-field" style="flex:1">
+            <span>Throttle (%) — Max 25%</span>
+            <input type="number" id="motor-thr" value="8" min="1" max="25" step="1" />
+          </label>
+          <label class="conn-field" style="flex:1">
+            <span>Duration (s) — Max 5s</span>
+            <input type="number" id="motor-dur" value="2" min="0.5" max="5" step="0.5" />
+          </label>
+        </div>
+
+        <h2>Standard Quadcopter Sequence (ArduCopter A / B / C / D)</h2>
+        <div class="motor-grid">
+          <button class="btn motor-btn" data-motor="1" type="button" disabled>Spin Motor 1 (A — Front Right)</button>
+          <button class="btn motor-btn" data-motor="2" type="button" disabled>Spin Motor 2 (B — Rear Right)</button>
+          <button class="btn motor-btn" data-motor="3" type="button" disabled>Spin Motor 3 (C — Rear Left)</button>
+          <button class="btn motor-btn" data-motor="4" type="button" disabled>Spin Motor 4 (D — Front Left)</button>
+        </div>
+
+        <h2>Hex / Octo / Custom Motor Instance (1–8)</h2>
+        <div class="mode-row">
+          <input type="number" id="motor-custom-idx" value="5" min="1" max="8" step="1" />
+          <button class="btn motor-btn" id="btn-motor-custom" type="button" disabled>Spin Selected Motor</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script

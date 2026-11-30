@@ -11,15 +11,19 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 import logging
 import math
+import os
 from pathlib import Path
 import threading
 import time
 from typing import Any
 
+os.environ.setdefault("MAVLINK20", "1")
 from pymavlink import mavutil
 from serial.tools import list_ports
 
-from gcs.models.vehicle import RadioState, StatusMessage, VehicleState
+mavutil.set_dialect("ardupilotmega")
+
+from gcs.models.vehicle import MotorEscState, ParamEntry, RadioState, StatusMessage, VehicleState
 from gcs.services.recorder import TlogRecorder
 
 logger = logging.getLogger(__name__)
@@ -76,6 +80,8 @@ class MavlinkClient:
         self._lock = threading.Lock()
 
         self._vehicles: dict[int, VehicleState] = {}
+        self._params: dict[int, dict[str, ParamEntry]] = {}
+        self._param_totals: dict[int, int] = {}
         self._radio = RadioState()
         self._recorder = TlogRecorder(logs_dir=logs_dir)
         self._last_seq: dict[tuple[int, int], int] = {}
@@ -84,6 +90,10 @@ class MavlinkClient:
         # Pending COMMAND_ACK futures keyed by (sysid, command_id)
         self._pending_acks: dict[
             tuple[int, int], tuple[asyncio.AbstractEventLoop, asyncio.Future[CommandOutcome]]
+        ] = {}
+        # Pending PARAM_SET echo futures keyed by (sysid, param_name)
+        self._pending_param_sets: dict[
+            tuple[int, str], tuple[asyncio.AbstractEventLoop, asyncio.Future[ParamEntry]]
         ] = {}
         self._ack_lock = threading.Lock()
         self._tx_lock = threading.Lock()
@@ -123,6 +133,8 @@ class MavlinkClient:
         self.stop()
         with self._lock:
             self._vehicles.clear()
+            self._params.clear()
+            self._param_totals.clear()
             self._radio = RadioState()
             self._last_seq.clear()
             self._configured_sysids.clear()
@@ -171,7 +183,9 @@ class MavlinkClient:
             mavutil.mavlink.MAVLINK_MSG_ID_ATTITUDE: 10.0,
             mavutil.mavlink.MAVLINK_MSG_ID_GLOBAL_POSITION_INT: 5.0,
             mavutil.mavlink.MAVLINK_MSG_ID_VFR_HUD: 5.0,
+            mavutil.mavlink.MAVLINK_MSG_ID_SERVO_OUTPUT_RAW: 5.0,
             mavutil.mavlink.MAVLINK_MSG_ID_VIBRATION: 2.0,
+            mavutil.mavlink.MAVLINK_MSG_ID_ESC_TELEMETRY_1_TO_4: 2.0,
             mavutil.mavlink.MAVLINK_MSG_ID_EKF_STATUS_REPORT: 1.0,
             mavutil.mavlink.MAVLINK_MSG_ID_HOME_POSITION: 0.5,
         }
@@ -374,6 +388,55 @@ class MavlinkClient:
                     StatusMessage(timestamp=time.time(), severity=msg.severity, text=msg.text)
                 )
 
+            elif msg_type == "SERVO_OUTPUT_RAW":
+                raw_pwms = [int(getattr(msg, f"servo{i}_raw", 0)) for i in range(1, 9)]
+                active_count = 8 if any(p > 0 for p in raw_pwms[4:]) else 4
+                while len(state.motors) < active_count:
+                    state.motors.append(MotorEscState(index=len(state.motors) + 1))
+                for idx in range(len(state.motors)):
+                    pwm = raw_pwms[idx]
+                    state.motors[idx].pwm_us = pwm
+                    if pwm > 0:
+                        pct = max(0.0, min(100.0, (pwm - 1000.0) / 10.0))
+                        state.motors[idx].throttle_pct = round(pct, 1)
+                    else:
+                        state.motors[idx].throttle_pct = 0.0
+
+            elif msg_type in ("ESC_TELEMETRY_1_TO_4", "ESC_TELEMETRY_5_TO_8"):
+                base_offset = 0 if msg_type == "ESC_TELEMETRY_1_TO_4" else 4
+                needed = base_offset + 4
+                while len(state.motors) < needed:
+                    state.motors.append(MotorEscState(index=len(state.motors) + 1))
+                for slot in range(4):
+                    m = state.motors[base_offset + slot]
+                    temp = int(msg.temperature[slot])
+                    volt_cv = int(msg.voltage[slot])
+                    curr_ca = int(msg.current[slot])
+                    rpm = int(msg.rpm[slot])
+                    # Only populate fields when ESC actually reports non-zero / active telemetry
+                    if temp > 0 or rpm > 0 or volt_cv > 0:
+                        m.temp_c = temp
+                        m.rpm = rpm
+                        m.voltage_v = round(volt_cv / 100.0, 2)
+                        m.current_a = round(curr_ca / 100.0, 2)
+
+            elif msg_type == "PARAM_VALUE":
+                raw_id = msg.param_id
+                if isinstance(raw_id, bytes):
+                    param_name = raw_id.decode("ascii", errors="ignore").rstrip("\x00")
+                else:
+                    param_name = str(raw_id).rstrip("\x00")
+                entry = ParamEntry(
+                    name=param_name,
+                    value=round(float(msg.param_value), 6),
+                    param_type=int(msg.param_type),
+                    index=int(msg.param_index),
+                )
+                self._params.setdefault(sysid, {})[param_name] = entry
+                if int(msg.param_count) > 0:
+                    self._param_totals[sysid] = int(msg.param_count)
+                self._resolve_param_set(sysid, entry)
+
         if start_log_id is not None:
             self._recorder.start_session(start_log_id)
             self._recorder.write_message(msg)
@@ -482,3 +545,129 @@ class MavlinkClient:
 
     async def rtl(self, sysid: int) -> CommandOutcome:
         return await self.set_mode(sysid, "RTL")
+
+    # ------------------------------------------------------------------
+    # Parameter Microservice (PARAM_REQUEST_LIST / PARAM_SET)
+    # ------------------------------------------------------------------
+    def _resolve_param_set(self, sysid: int, entry: ParamEntry) -> None:
+        with self._ack_lock:
+            pending = self._pending_param_sets.pop((sysid, entry.name), None)
+        if pending is None:
+            return
+        loop, future = pending
+        if not future.done():
+            loop.call_soon_threadsafe(future.set_result, entry)
+
+    def request_param_list(self, sysid: int = 1) -> bool:
+        """Trigger a full parameter table download from `sysid`."""
+        if self._conn is None:
+            return False
+        with self._lock:
+            vehicle = self._vehicles.get(sysid)
+            compid = vehicle.compid if vehicle else 1
+        with self._tx_lock:
+            self._conn.mav.param_request_list_send(sysid, compid)
+        return True
+
+    def get_params_snapshot(self, sysid: int = 1) -> dict[str, Any]:
+        """Return all cached parameters and download progress for `sysid`."""
+        with self._lock:
+            table = self._params.get(sysid, {})
+            total = self._param_totals.get(sysid, 0)
+            params_dict = {name: entry.value for name, entry in sorted(table.items())}
+        return {
+            "sysid": sysid,
+            "downloaded": len(params_dict),
+            "total": total,
+            "params": params_dict,
+        }
+
+    async def set_param(
+        self, sysid: int, name: str, value: float, timeout_s: float = 3.0
+    ) -> dict[str, Any]:
+        """Send PARAM_SET and await the echoed PARAM_VALUE confirmation from ArduPilot."""
+        if self._conn is None:
+            return {"ok": False, "name": name, "message": "MAVLink link is not open"}
+
+        clean_name = name.strip().upper()
+        with self._lock:
+            vehicle = self._vehicles.get(sysid)
+            compid = vehicle.compid if vehicle else 1
+            existing = self._params.get(sysid, {}).get(clean_name)
+            param_type = (
+                existing.param_type
+                if existing is not None
+                else mavutil.mavlink.MAV_PARAM_TYPE_REAL32
+            )
+
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[ParamEntry] = loop.create_future()
+        with self._ack_lock:
+            self._pending_param_sets[(sysid, clean_name)] = (loop, future)
+
+        with self._tx_lock:
+            self._conn.mav.param_set_send(
+                sysid,
+                compid,
+                clean_name.encode("ascii"),
+                float(value),
+                param_type,
+            )
+
+        try:
+            confirmed = await asyncio.wait_for(future, timeout=timeout_s)
+            return {
+                "ok": True,
+                "name": confirmed.name,
+                "value": confirmed.value,
+                "message": f"{confirmed.name} = {confirmed.value}",
+            }
+        except asyncio.TimeoutError:
+            with self._ack_lock:
+                self._pending_param_sets.pop((sysid, clean_name), None)
+            return {
+                "ok": False,
+                "name": clean_name,
+                "message": f"Timeout waiting for {clean_name} confirmation",
+            }
+
+    # ------------------------------------------------------------------
+    # Field Calibrations & Bench Tools
+    # ------------------------------------------------------------------
+    async def calibrate_level_horizon(self, sysid: int) -> CommandOutcome:
+        return await self.send_command_long(
+            sysid,
+            mavutil.mavlink.MAV_CMD_PREFLIGHT_CALIBRATION,
+            (0, 0, 0, 0, 2, 0, 0),
+        )
+
+    async def calibrate_gyro_baro(self, sysid: int) -> CommandOutcome:
+        return await self.send_command_long(
+            sysid,
+            mavutil.mavlink.MAV_CMD_PREFLIGHT_CALIBRATION,
+            (1, 0, 1, 0, 0, 0, 0),
+        )
+
+    async def reboot_fc(self, sysid: int) -> CommandOutcome:
+        return await self.send_command_long(
+            sysid,
+            mavutil.mavlink.MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+            (1, 0, 0, 0, 0, 0, 0),
+        )
+
+    async def motor_test(
+        self, sysid: int, motor_instance: int, throttle_pct: float, duration_s: float
+    ) -> CommandOutcome:
+        return await self.send_command_long(
+            sysid,
+            mavutil.mavlink.MAV_CMD_DO_MOTOR_TEST,
+            (
+                float(motor_instance),
+                float(mavutil.mavlink.MOTOR_TEST_THROTTLE_PERCENT),
+                float(throttle_pct),
+                float(duration_s),
+                0.0,
+                float(mavutil.mavlink.MOTOR_TEST_ORDER_DEFAULT),
+                0.0,
+            ),
+        )

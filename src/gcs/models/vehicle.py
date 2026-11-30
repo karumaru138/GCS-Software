@@ -130,6 +130,27 @@ class StatusMessage:
 
 
 @dataclass(slots=True)
+class ParamEntry:
+    name: str
+    value: float
+    param_type: int
+    index: int
+
+
+@dataclass(slots=True)
+class MotorEscState:
+    """Per-motor PWM throttle output and optional ESC telemetry (temp, RPM, V, A)."""
+
+    index: int
+    pwm_us: int = 0
+    throttle_pct: float = 0.0
+    temp_c: int | None = None
+    rpm: int | None = None
+    voltage_v: float | None = None
+    current_a: float | None = None
+
+
+@dataclass(slots=True)
 class VehicleState:
     sysid: int
     compid: int = 1
@@ -142,6 +163,9 @@ class VehicleState:
     gps: GpsState = field(default_factory=GpsState)
     ekf: EkfState = field(default_factory=EkfState)
     vibration: VibrationState = field(default_factory=VibrationState)
+    motors: list[MotorEscState] = field(
+        default_factory=lambda: [MotorEscState(index=i) for i in range(1, 5)]
+    )
     link: LinkStats = field(default_factory=LinkStats)
     home_lat: float | None = None
     home_lon: float | None = None
@@ -208,6 +232,7 @@ class VehicleState:
             "gps": asdict(self.gps),
             "ekf": asdict(self.ekf),
             "vibration": vibe_dict,
+            "motors": [asdict(m) for m in self.motors],
             "link": asdict(self.link),
             "home": (
                 {"lat": self.home_lat, "lon": self.home_lon}
